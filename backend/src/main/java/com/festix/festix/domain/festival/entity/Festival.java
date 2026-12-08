@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -38,7 +39,15 @@ public class Festival {
     @Column(nullable = false, length = 300)
     private String location;
 
+    @Column(name = "ticket_open_at", nullable = false)
+    private LocalDateTime ticketOpenAt;
+
     @Builder.Default
     @OneToMany(mappedBy = "festival")
     private List<Seat> seats = new ArrayList<>();
+
+    /** 오픈 시각 정각부터 오픈된 것으로 본다(경계 포함). */
+    public boolean isOpen(LocalDateTime now) {
+        return !now.isBefore(ticketOpenAt);
+    }
 }

@@ -18,6 +18,7 @@ import com.festix.festix.domain.user.entity.User;
 import com.festix.festix.domain.user.repository.UserRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -197,6 +198,7 @@ class SeatHoldServiceIntegrationTest {
                 .name("Test Festival")
                 .eventDate(LocalDate.now().plusDays(30))
                 .location("Test Venue")
+                .ticketOpenAt(LocalDateTime.now().minusHours(1))
                 .build();
     }
 

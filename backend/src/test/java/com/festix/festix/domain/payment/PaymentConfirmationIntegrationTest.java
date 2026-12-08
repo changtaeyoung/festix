@@ -96,6 +96,7 @@ class PaymentConfirmationIntegrationTest {
                 .name("Test Festival")
                 .eventDate(LocalDate.now().plusDays(30))
                 .location("Test Venue")
+                .ticketOpenAt(LocalDateTime.now().minusHours(1))
                 .build());
         Seat seatA = seatRepository.save(heldSeat(festival, 10000));
         Seat seatB = seatRepository.save(heldSeat(festival, 20000));

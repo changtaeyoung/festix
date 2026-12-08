@@ -15,6 +15,9 @@ public enum ErrorCode {
     SEAT_FESTIVAL_MISMATCH(HttpStatus.BAD_REQUEST, "S002", "좌석이 요청한 페스티벌에 속하지 않습니다"),
     SEAT_UNAVAILABLE(HttpStatus.CONFLICT, "S003", "좌석을 이용할 수 없습니다"),
 
+    FESTIVAL_NOT_FOUND(HttpStatus.NOT_FOUND, "F001", "페스티벌을 찾을 수 없습니다"),
+    FESTIVAL_NOT_OPEN(HttpStatus.CONFLICT, "F002", "아직 티켓 오픈 전입니다"),
+
     RESERVATION_NOT_FOUND(HttpStatus.NOT_FOUND, "R001", "예약을 찾을 수 없습니다"),
     SEAT_HOLD_EXPIRED(HttpStatus.CONFLICT, "R002", "좌석 홀드가 만료되었거나 더 이상 이 예약 소유가 아닙니다"),
 
