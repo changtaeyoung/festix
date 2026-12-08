@@ -6,3 +6,9 @@ build/
 !gradle/wrapper/gradle-wrapper.jar
 .DS_Store
 .env
+
+# 비공개 학습/설계 문서 (로컬에서만 유지)
+docs/festix-learing-log.md
+docs/festix-interview-questions.md
+docs/festix-erd-design-notes.md
+ddl.sql
