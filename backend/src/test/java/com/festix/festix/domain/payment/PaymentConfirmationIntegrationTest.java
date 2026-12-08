@@ -7,6 +7,7 @@ import com.festix.festix.domain.festival.entity.Festival;
 import com.festix.festix.domain.festival.repository.FestivalRepository;
 import com.festix.festix.domain.payment.entity.Payment;
 import com.festix.festix.domain.payment.entity.PaymentStatus;
+import com.festix.festix.domain.payment.exception.PaymentAccessDeniedException;
 import com.festix.festix.domain.payment.repository.PaymentRepository;
 import com.festix.festix.domain.payment.service.PaymentService;
 import com.festix.festix.domain.reservation.entity.Reservation;
@@ -86,6 +87,7 @@ class PaymentConfirmationIntegrationTest {
     private PlatformTransactionManager transactionManager;
 
     private Long paymentId;
+    private Long ownerId;
     private List<Long> seatIds;
 
     @BeforeEach
@@ -98,6 +100,7 @@ class PaymentConfirmationIntegrationTest {
         Seat seatA = seatRepository.save(heldSeat(festival, 10000));
         Seat seatB = seatRepository.save(heldSeat(festival, 20000));
         User user = userRepository.save(newUser());
+        ownerId = user.getId();
 
         Reservation reservation = Reservation.builder()
                 .user(user)
@@ -150,7 +153,7 @@ class PaymentConfirmationIntegrationTest {
                 .execute(status -> seatRepository.releaseSeat(seatIds.get(0), SeatStatus.HELD));
         assertThat(released).isEqualTo(1);
 
-        assertThatThrownBy(() -> paymentService.confirmPayment(paymentId))
+        assertThatThrownBy(() -> paymentService.confirmPayment(paymentId, ownerId))
                 .isInstanceOf(SeatUnavailableException.class);
 
         // If phase 1 shared a transaction with phase 2, the payment would be
@@ -165,12 +168,24 @@ class PaymentConfirmationIntegrationTest {
 
     @Test
     void confirmPaymentCompletesAndSellsEverySeatOnHappyPath() {
-        paymentService.confirmPayment(paymentId);
+        paymentService.confirmPayment(paymentId, ownerId);
 
         Payment completed = paymentRepository.findById(paymentId).orElseThrow();
         assertThat(completed.getStatus()).isEqualTo(PaymentStatus.COMPLETED);
         assertThat(completed.getPaidAt()).isNotNull();
         assertThat(seatStatuses()).containsExactly(SeatStatus.SOLD, SeatStatus.SOLD);
+    }
+
+    @Test
+    void confirmPaymentRejectsARequesterWhoDoesNotOwnTheReservation() {
+        Long someoneElsesId = ownerId + 1;
+
+        assertThatThrownBy(() -> paymentService.confirmPayment(paymentId, someoneElsesId))
+                .isInstanceOf(PaymentAccessDeniedException.class);
+
+        // Rejected before phase 1 ever ran: still PENDING, seats untouched.
+        assertThat(statusOf(paymentId)).isEqualTo(PaymentStatus.PENDING);
+        assertThat(seatStatuses()).containsExactly(SeatStatus.HELD, SeatStatus.HELD);
     }
 
     private PaymentStatus statusOf(Long id) {

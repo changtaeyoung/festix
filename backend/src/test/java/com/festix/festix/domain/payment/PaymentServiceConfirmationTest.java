@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.festix.festix.domain.payment.entity.Payment;
 import com.festix.festix.domain.payment.entity.PaymentStatus;
+import com.festix.festix.domain.payment.exception.PaymentAccessDeniedException;
 import com.festix.festix.domain.payment.exception.PaymentNotFoundException;
 import com.festix.festix.domain.payment.exception.PaymentStateConflictException;
 import com.festix.festix.domain.payment.repository.PaymentRepository;
@@ -84,12 +85,46 @@ class PaymentServiceConfirmationTest {
     void confirmPayment_invokesBeginThenCompleteInOrder() {
         PaymentService self = mock(PaymentService.class);
         ReflectionTestUtils.setField(paymentService, "self", self);
+        when(paymentRepository.findOwnerUserIdByPaymentId(7L)).thenReturn(Optional.of(99L));
 
-        paymentService.confirmPayment(7L);
+        paymentService.confirmPayment(7L, 99L);
 
         InOrder inOrder = Mockito.inOrder(self);
         inOrder.verify(self).beginConfirm(7L);
         inOrder.verify(self).completeConfirmation(7L);
+    }
+
+    @Test
+    void confirmPayment_throwsAccessDenied_whenRequesterDoesNotOwnTheReservation() {
+        PaymentService self = mock(PaymentService.class);
+        ReflectionTestUtils.setField(paymentService, "self", self);
+        when(paymentRepository.findOwnerUserIdByPaymentId(7L)).thenReturn(Optional.of(99L));
+
+        assertThatThrownBy(() -> paymentService.confirmPayment(7L, 1L))
+                .isInstanceOf(PaymentAccessDeniedException.class);
+
+        verify(self, never()).beginConfirm(anyLong());
+        verify(self, never()).completeConfirmation(anyLong());
+    }
+
+    @Test
+    void startPayment_throwsAccessDenied_whenRequesterDoesNotOwnTheReservation() {
+        when(reservationRepository.findUserIdById(100L)).thenReturn(Optional.of(99L));
+
+        assertThatThrownBy(() -> paymentService.startPayment(100L, 1L))
+                .isInstanceOf(PaymentAccessDeniedException.class);
+
+        verify(paymentRepository, never()).findByReservationId(anyLong());
+    }
+
+    @Test
+    void refundPayment_throwsAccessDenied_whenRequesterDoesNotOwnTheReservation() {
+        when(paymentRepository.findOwnerUserIdByPaymentId(1L)).thenReturn(Optional.of(99L));
+
+        assertThatThrownBy(() -> paymentService.refundPayment(1L, 1L))
+                .isInstanceOf(PaymentAccessDeniedException.class);
+
+        verify(paymentRepository, never()).refundPayment(anyLong(), any());
     }
 
     @Test

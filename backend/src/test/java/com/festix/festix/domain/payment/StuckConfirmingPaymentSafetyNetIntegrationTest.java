@@ -96,6 +96,7 @@ class StuckConfirmingPaymentSafetyNetIntegrationTest {
     private MeterRegistry meterRegistry;
 
     private Long paymentId;
+    private Long ownerId;
     private List<Long> seatIds;
 
     @BeforeEach
@@ -108,6 +109,7 @@ class StuckConfirmingPaymentSafetyNetIntegrationTest {
         Seat seatA = seatRepository.save(heldSeat(festival, 10000));
         Seat seatB = seatRepository.save(heldSeat(festival, 20000));
         User user = userRepository.save(newUser());
+        ownerId = user.getId();
 
         Reservation reservation = Reservation.builder()
                 .user(user)
@@ -178,7 +180,7 @@ class StuckConfirmingPaymentSafetyNetIntegrationTest {
         new TransactionTemplate(transactionManager)
                 .execute(status -> seatRepository.releaseSeat(seatIds.get(0), SeatStatus.HELD));
 
-        assertThatThrownBy(() -> paymentService.confirmPayment(paymentId))
+        assertThatThrownBy(() -> paymentService.confirmPayment(paymentId, ownerId))
                 .isInstanceOf(SeatUnavailableException.class);
         assertThat(paymentRepository.findById(paymentId).orElseThrow().getStatus())
                 .isEqualTo(PaymentStatus.CONFIRMING);

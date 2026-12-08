@@ -3,6 +3,7 @@ package com.festix.festix.domain.payment.service;
 import com.festix.festix.domain.payment.entity.CancelReason;
 import com.festix.festix.domain.payment.entity.Payment;
 import com.festix.festix.domain.payment.entity.PaymentStatus;
+import com.festix.festix.domain.payment.exception.PaymentAccessDeniedException;
 import com.festix.festix.domain.payment.exception.PaymentAlreadyExistsException;
 import com.festix.festix.domain.payment.exception.PaymentNotFoundException;
 import com.festix.festix.domain.payment.exception.PaymentStateConflictException;
@@ -69,9 +70,16 @@ public class PaymentService {
      * {@link SeatHoldTtlExtender} (Redis first, then Postgres, in its own
      * transaction). If Redis can't be updated the extension throws and this
      * whole method aborts without creating a payment.
+     *
+     * @param requesterId the authenticated caller; must own the reservation
+     *                     or this throws {@link PaymentAccessDeniedException}
+     *                     (IDOR guard — reservationId is a sequential id and
+     *                     otherwise guessable by any authenticated user)
      */
     @Transactional
-    public Payment startPayment(Long reservationId) {
+    public Payment startPayment(Long reservationId, Long requesterId) {
+        assertReservationOwnership(reservationId, requesterId);
+
         paymentRepository.findByReservationId(reservationId).stream()
                 .filter(p -> p.getStatus() == PaymentStatus.PENDING || p.getStatus() == PaymentStatus.COMPLETED)
                 .findFirst()
@@ -116,8 +124,16 @@ public class PaymentService {
      * committed). {@code beginConfirm} stamps {@code confirmingAt} so the
      * stuck-CONFIRMING safety-net batch can later cancel such an orphan once
      * it passes the staleness threshold.
+     *
+     * <p>The ownership check runs before either phase so a non-owner can't
+     * flip the payment to CONFIRMING before being rejected.
+     *
+     * @param requesterId the authenticated caller; must own the reservation
+     *                     behind this payment or this throws
+     *                     {@link PaymentAccessDeniedException}
      */
-    public void confirmPayment(Long paymentId) {
+    public void confirmPayment(Long paymentId, Long requesterId) {
+        assertPaymentOwnership(paymentId, requesterId);
         self.beginConfirm(paymentId);
         self.completeConfirmation(paymentId);
     }
@@ -210,9 +226,15 @@ public class PaymentService {
      * is needed here — unlike an AVAILABLE seat during hold, nothing else in
      * the system transitions a SOLD seat away from SOLD, so the conditional
      * update on the payment row above is the only exactly-once gate required.
+     *
+     * @param requesterId the authenticated caller; must own the reservation
+     *                     behind this payment or this throws
+     *                     {@link PaymentAccessDeniedException}
      */
     @Transactional
-    public void refundPayment(Long paymentId) {
+    public void refundPayment(Long paymentId, Long requesterId) {
+        assertPaymentOwnership(paymentId, requesterId);
+
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new PaymentNotFoundException(paymentId));
 
@@ -242,6 +264,28 @@ public class PaymentService {
                         .orElse(null);
                 throw new SeatUnavailableException(seatId, actualSeatStatus);
             }
+        }
+    }
+
+    /**
+     * Both ownership checks query a single projected column rather than
+     * loading the full entity graph, so they never touch the lazy
+     * {@code Reservation.user} / {@code Payment.reservation} associations
+     * (see the repository query docs).
+     */
+    private void assertReservationOwnership(Long reservationId, Long requesterId) {
+        Long ownerId = reservationRepository.findUserIdById(reservationId)
+                .orElseThrow(() -> new ReservationNotFoundException(reservationId));
+        if (!ownerId.equals(requesterId)) {
+            throw new PaymentAccessDeniedException(reservationId, requesterId);
+        }
+    }
+
+    private void assertPaymentOwnership(Long paymentId, Long requesterId) {
+        Long ownerId = paymentRepository.findOwnerUserIdByPaymentId(paymentId)
+                .orElseThrow(() -> new PaymentNotFoundException(paymentId));
+        if (!ownerId.equals(requesterId)) {
+            throw new PaymentAccessDeniedException(paymentId, requesterId);
         }
     }
 }

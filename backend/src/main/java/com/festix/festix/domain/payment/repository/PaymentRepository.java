@@ -3,6 +3,7 @@ package com.festix.festix.domain.payment.repository;
 import com.festix.festix.domain.payment.entity.Payment;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +12,13 @@ import org.springframework.data.repository.query.Param;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByReservationId(Long reservationId);
+
+    /**
+     * Single-column projection so an ownership check never has to initialize
+     * the lazy {@code Payment.reservation}/{@code Reservation.user} chain.
+     */
+    @Query("select p.reservation.user.id from Payment p where p.id = :paymentId")
+    Optional<Long> findOwnerUserIdByPaymentId(@Param("paymentId") Long paymentId);
 
     /**
      * Phase 1 of confirmation: PENDING -> CONFIRMING, committed on its own so
