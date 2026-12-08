@@ -79,20 +79,21 @@ k6로 "티켓 오픈 순간"의 트래픽 폭주를 인위적으로 재현한다
 - [x] 결제 시작 시 홀드 TTL 1회 연장, 만료 시 결제 취소 연동(원자적)
 - [x] 결제 확정 2단계 분리(PENDING → CONFIRMING → COMPLETED), CONFIRMING 고착 복구 배치
 - [x] 환불(묶음 단위)
+- [x] Festival 조회 API, 시드 데이터(`seed` 프로파일), `festival.ticket_open_at`(V4)와 서버측 오픈 검사(`FESTIVAL_NOT_OPEN`)
 - [x] JWT 인증(Access + Refresh rotation), 예약·결제 소유자 검증
-- [x] Testcontainers 기반 동시성/통합 테스트 (전체 60개 통과)
+- [x] Testcontainers 기반 동시성/통합 테스트 (전체 73개 통과)
 
-### 구현된 API (9개)
+### 구현된 API (11개)
 | 구분 | 엔드포인트 |
 |---|---|
 | 인증 | `POST /api/auth/register`, `/login`, `/refresh`, `/logout` |
+| 페스티벌 | `GET /api/festivals`, `GET /api/festivals/{festivalId}` (오픈 여부 `open` 포함) |
 | 좌석 | `GET /api/festivals/{festivalId}/seats` |
 | 예약 | `POST /api/festivals/{festivalId}/reservations` |
 | 결제 | `POST /api/reservations/{reservationId}/payments`, `POST /api/payments/{paymentId}/confirm`, `POST /api/payments/{paymentId}/refund` |
 
 ### 남은 것
 **1단계**
-- [ ] Festival 조회 API, 시드 데이터, `festival.ticket_open_at` (Flyway V4)
 - [ ] 내 예약/결제 내역 조회
 - [ ] 모니터링 스택(Prometheus/Grafana/exporter), actuator 노출 및 도메인 지표
 - [ ] k6 부하 테스트 + 기준선 측정, 락 전략 비교
@@ -109,7 +110,8 @@ k6로 "티켓 오픈 순간"의 트래픽 폭주를 인위적으로 재현한다
 - [ ] 코딩 컨벤션 보완
 
 ### 미결 도메인 질문
-- 결제 전에 사용자가 선점을 직접 취소할 수 있는가? 좌석 1개만 빼는 기능(설계상 지원, 미구현)을 살릴 것인가?
+- 결제 전에 사용자가 선점을 직접 취소할 수 있는가? (좌석 1개만 빼는 기능은 범위에서 제외했다. 문제가 생기면 그때 다룬다.)
+- 오픈 전에 좌석 조회도 막을 것인가? (현재는 허용)
 - 1인당 구매 좌석 수 제한, 같은 사용자의 같은 페스티벌 중복 예약 허용 여부
 - 대기열의 동시 입장 인원과 입장 속도
 
@@ -130,7 +132,7 @@ k6로 "티켓 오픈 순간"의 트래픽 폭주를 인위적으로 재현한다
 3. Docker Compose 로컬 Postgres/Redis — 완료
 4. Spring Boot 초기 세팅 및 공통 모듈 — 완료
 5. 도메인 API: 좌석 선점 → 결제 → 환불, 인증 — 완료
-6. **1단계 ← 현재**: Festival API와 시드 데이터 → 모니터링 → k6 기준선 측정 → WebSocket
+6. **1단계 ← 현재**: ~~Festival API와 시드 데이터~~(완료) → 모니터링 → k6 기준선 측정 → WebSocket
 7. 2단계: 대기열 도입과 재측정
 8. 프론트엔드(Claude Design) + API/WebSocket 연동
 9. Docker화 → 클라우드 배포 → GitHub Actions CI/CD

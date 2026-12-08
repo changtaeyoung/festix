@@ -29,10 +29,12 @@
 ## 프로젝트 범위 (단계적 접근)
 최종 목표 흐름: 오픈 시각 전 로그인·대기 → "예매하기" 클릭 → 대기열 → 좌석 선택 → 결제. 단, 구현은 단계로 나눈다.
 
-- **1단계 (대기열 없이, 100명 → 1,000명)**: Festival 조회 API, 시드 데이터, `festival.ticket_open_at`, 모니터링(Prometheus/Grafana), k6 부하 테스트로 **기준선(baseline)** 측정, WebSocket 실시간 좌석 상태.
+- **1단계 (대기열 없이, 100명 → 1,000명)**: ~~Festival 조회 API, 시드 데이터, `festival.ticket_open_at`~~(완료), 모니터링(Prometheus/Grafana), k6 부하 테스트로 **기준선(baseline)** 측정, WebSocket 실시간 좌석 상태.
 - **2단계 (대기열, 1,000명 → 1만 명)**: Redis 기반 대기열 + 입장 토큰, 같은 부하로 재측정해 1단계와 비교.
 - 대기열은 락을 대체하지 않는다. 락은 정합성, 대기열은 그 앞단의 시스템 보호 — 별개의 층이다.
 - 1만 명 규모 실험은 로컬(k6)에서, 클라우드 데모는 수백~천 명 규모. 배포 대상(GCP/AWS)은 배포 시점에 다시 결정한다.
+
+- 오픈 전 선점 거부는 프론트(버튼 비활성화)가 아니라 **서버가 최종 검사**한다(`FESTIVAL_NOT_OPEN`). 로컬 시드 데이터는 `./gradlew bootRun --args='--spring.profiles.active=seed'`.
 
 ## 참고 문서 (필요할 때만 읽는다 — 전체를 이 파일에 복사하지 말 것)
 - `docs/festix-project-brief.md` — 목표, 로드맵, 진행 현황
