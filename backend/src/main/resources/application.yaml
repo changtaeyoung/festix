@@ -36,3 +36,10 @@ festix:
     safety-net:
       interval-millis: 60000
       staleness-threshold-millis: 120000
+  jwt:
+    # 기본값 없음 — JWT_SECRET이 설정되지 않으면 커밋된 리터럴로 조용히
+    # 서명하는 대신 기동 시점에 바로 실패한다. POSTGRES_PASSWORD와 동일하게
+    # .env / .env.example로 분리(docker-compose.yml 참고).
+    secret: ${JWT_SECRET}
+    access-token-expiration-minutes: 30
+    refresh-token-expiration-days: 7
