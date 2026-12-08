@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.festix.festix.domain.festival.service.FestivalService;
 import com.festix.festix.domain.reservation.controller.ReservationController;
 import com.festix.festix.domain.reservation.dto.ReservationHoldResult;
 import com.festix.festix.domain.reservation.service.SeatHoldFacade;
@@ -53,6 +54,9 @@ class SecurityFilterChainTest {
 
     @MockitoBean
     private SeatRepository seatRepository;
+
+    @MockitoBean
+    private FestivalService festivalService;
 
     @Test
     void loginIsPublicEvenWithoutABearerToken() throws Exception {
